@@ -1,0 +1,35 @@
+{
+  "service": {
+    "description": "翻译服务",
+    "type": "object",
+    "items": {
+      "base_url": {
+        "description": "服务地址",
+        "type": "string",
+        "default": "http://100.87.49.15:9405"
+      },
+      "token": {
+        "description": "SERVICE_TOKEN",
+        "type": "string",
+        "default": "",
+        "secret": true
+      },
+      "default_language": {
+        "description": "默认目标语言",
+        "type": "string",
+        "default": "ZH",
+        "options": ["ZH", "ZH-HANT", "EN", "JA", "KO", "RU", "AR", "DE", "FR", "PL", "ES", "IT", "PT", "HU", "TR", "TH", "ID", "VI"]
+      },
+      "poll_interval_seconds": {
+        "description": "轮询间隔（秒）",
+        "type": "int",
+        "default": 5
+      },
+      "poll_timeout_seconds": {
+        "description": "插件等待上限（秒）",
+        "type": "int",
+        "default": 1860
+      }
+    }
+  }
+}
