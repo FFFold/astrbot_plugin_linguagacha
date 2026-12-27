@@ -5,3 +5,4 @@ version: "0.1.0"
 display_name: 译图
 short_desc: AstrBot 调用 LinguaGacha 翻译图片
 astrbot_version: ">=4,<5"
+repo: https://github.com/FFFold/astrbot_plugin_linguagacha
