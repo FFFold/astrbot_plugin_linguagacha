@@ -311,3 +311,15 @@ async def test_multiple_tasks_deliver_to_own_sessions_and_stop_cancels_pending()
     await asyncio.sleep(0.05)
     assert client.calls[pending] == calls_after_stop
     assert recorder.notices == []
+
+
+async def test_track_after_stop_is_noop():
+    job_id = "a" * 32
+    client = FakeClient({job_id: [_job(job_id, "succeeded")]})
+    recorder = Recorder()
+    tracker = _make_tracker(client, recorder)
+    await tracker.stop()
+    tracker.track(job_id, "session-1", "ZH")
+    assert not tracker.is_tracking(job_id)
+    await asyncio.sleep(0.02)
+    assert client.calls[job_id] == 0

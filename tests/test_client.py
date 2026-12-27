@@ -1,3 +1,4 @@
+import asyncio
 import socket
 
 import pytest
@@ -227,6 +228,50 @@ async def test_network_error_maps_to_service_error():
     port = sock.getsockname()[1]
     sock.close()
     client = TranslationClient(f"http://127.0.0.1:{port}", "token", timeout=1.0)
+    try:
+        with pytest.raises(ServiceError) as exc:
+            await client.get_job(JOB_ID)
+    finally:
+        await client.close()
+
+    assert exc.value.status is None
+    assert exc.value.code == "network_error"
+
+
+async def test_invalid_json_response_maps_to_invalid_response(aiohttp_server):
+    async def plain_text(request):
+        return web.Response(text="not json", content_type="text/plain")
+
+    app = web.Application()
+    app.router.add_get("/v1/jobs/{job_id}", plain_text)
+    client = await _client_for(aiohttp_server, app)
+    try:
+        with pytest.raises(ServiceError) as exc:
+            await client.get_job(JOB_ID)
+    finally:
+        await client.close()
+
+    assert exc.value.status is None
+    assert exc.value.code == "invalid_response"
+
+
+async def test_body_read_timeout_maps_to_network_error(aiohttp_server):
+    async def slow_body(request):
+        response = web.StreamResponse(headers={"Content-Type": "application/json"})
+        await response.prepare(request)
+        await response.write(b'{"job_id": "')
+        try:
+            await asyncio.sleep(0.2)
+        except asyncio.CancelledError:
+            return response
+        await response.write(b'"' + JOB_ID.encode() + b'"}')
+        await response.write_eof()
+        return response
+
+    app = web.Application()
+    app.router.add_get("/v1/jobs/{job_id}", slow_body)
+    server = await aiohttp_server(app)
+    client = TranslationClient(str(server.make_url("")).rstrip("/"), "secret-token", timeout=0.05)
     try:
         with pytest.raises(ServiceError) as exc:
             await client.get_job(JOB_ID)

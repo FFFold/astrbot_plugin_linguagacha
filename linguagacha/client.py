@@ -37,10 +37,23 @@ class TranslationClient:
         if self._session is not None and not self._session.closed:
             await self._session.close()
 
+    async def _read_text(self, response: aiohttp.ClientResponse) -> str:
+        try:
+            return await response.text()
+        except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
+            raise ServiceError(None, "network_error", "无法连接翻译服务") from exc
+
+    async def _read_json(self, response: aiohttp.ClientResponse) -> object:
+        text = await self._read_text(response)
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise ServiceError(None, "invalid_response", "服务响应格式无效") from exc
+
     async def _raise_for_response(self, response: aiohttp.ClientResponse) -> None:
         if 200 <= response.status < 300:
             return
-        text = await response.text()
+        text = await self._read_text(response)
         code = "http_error"
         message = text or f"HTTP {response.status}"
         try:
@@ -89,7 +102,7 @@ class TranslationClient:
             headers=self._headers(),
         )
         try:
-            payload = await response.json(content_type=None)
+            payload = await self._read_json(response)
         finally:
             response.release()
         if not isinstance(payload, dict) or not isinstance(payload.get("job_id"), str):
@@ -103,7 +116,7 @@ class TranslationClient:
             headers=self._headers(),
         )
         try:
-            payload = await response.json(content_type=None)
+            payload = await self._read_json(response)
         finally:
             response.release()
         if not isinstance(payload, dict):
@@ -117,7 +130,7 @@ class TranslationClient:
             headers=self._headers(),
         )
         try:
-            payload = await response.json(content_type=None)
+            payload = await self._read_json(response)
         finally:
             response.release()
         if not isinstance(payload, dict):
@@ -133,6 +146,9 @@ class TranslationClient:
             target = f"{self.base_url}/{url}"
         response = await self._request("GET", target, headers=self._headers())
         try:
-            return await response.read()
+            try:
+                return await response.read()
+            except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
+                raise ServiceError(None, "network_error", "无法连接翻译服务") from exc
         finally:
             response.release()

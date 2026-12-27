@@ -50,9 +50,10 @@ class JobTracker:
         self._notify_text = notify_text
         self._jobs: dict[str, TrackedJob] = {}
         self._tasks: dict[str, asyncio.Task[None]] = {}
+        self._stopped = False
 
     def track(self, job_id: str, umo: str, language: str) -> None:
-        if job_id in self._jobs:
+        if self._stopped or job_id in self._jobs:
             return
         tracked = TrackedJob(job_id=job_id, umo=umo, language=language)
         self._jobs[job_id] = tracked
@@ -68,6 +69,7 @@ class JobTracker:
         return job_id in self._jobs
 
     async def stop(self) -> None:
+        self._stopped = True
         tasks = list(self._tasks.values())
         for task in tasks:
             task.cancel()

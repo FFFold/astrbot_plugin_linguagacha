@@ -23,6 +23,7 @@ from linguagacha.commands import (
     parse_command_args,
 )
 from linguagacha.config import PluginConfig
+from linguagacha.images import build_upload_filename
 from linguagacha.receipt import (
     extract_task_id,
     format_job_status,
@@ -112,7 +113,7 @@ class LinguaGachaPlugin(Star):
             for index, image in enumerate(quoted_images, start=1):
                 path = Path(await image.convert_to_file_path())
                 data = await asyncio.to_thread(path.read_bytes)
-                name = path.name or f"image-{index}{path.suffix or '.jpg'}"
+                name = build_upload_filename(index, path.name, data)
                 files.append((name, data))
         except Exception:
             logger.warning("Failed to read quoted images", exc_info=True)
@@ -152,9 +153,9 @@ class LinguaGachaPlugin(Star):
     async def _cancel(self, event: AstrMessageEvent, action: CancelAction) -> MessageEventResult:
         if not action.task_id:
             return event.plain_result(format_usage())
+        self._tracker.mark_cancel_requested(action.task_id)
         status = await self._client.cancel_job(action.task_id)
         if status == "running":
-            self._tracker.mark_cancel_requested(action.task_id)
             return event.plain_result(
                 f"已请求取消任务 {action.task_id}，任务将在宽限期后终止；"
                 f"可用 /译图 状态 {action.task_id} 查看。"
@@ -167,10 +168,12 @@ class LinguaGachaPlugin(Star):
         if not files:
             return
         chain = MessageChain(chain=[Comp.Image.fromBytes(item.data) for item in files])
-        await self.context.send_message(umo, chain)
+        if await self.context.send_message(umo, chain) is False:
+            raise RuntimeError(f"No platform found for session {umo}")
 
     async def _notify_text(self, umo: str, text: str) -> None:
-        await self.context.send_message(umo, MessageChain().message(text))
+        if await self.context.send_message(umo, MessageChain().message(text)) is False:
+            raise RuntimeError(f"No platform found for session {umo}")
 
     async def terminate(self):
         await self._tracker.stop()
