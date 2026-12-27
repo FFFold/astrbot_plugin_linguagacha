@@ -16,7 +16,11 @@ class LanguageInfo:
 
 LANGUAGES: tuple[LanguageInfo, ...] = (
     LanguageInfo("ZH", "简体中文", ("简体中文", "中文", "简中", "zh", "zh-cn", "chinese", "chs")),
-    LanguageInfo("ZH-HANT", "繁体中文", ("繁体中文", "繁體中文", "繁中", "zh-hant", "zh-tw", "zh-hk", "traditional chinese", "cht")),
+    LanguageInfo(
+        "ZH-HANT",
+        "繁体中文",
+        ("繁体中文", "繁體中文", "繁中", "zh-hant", "zh-tw", "zh-hk", "traditional chinese", "cht"),
+    ),
     LanguageInfo("EN", "英语", ("英语", "英文", "en", "english")),
     LanguageInfo("JA", "日语", ("日语", "日本語", "日文", "ja", "jp", "japanese")),
     LanguageInfo("KO", "韩语", ("韩语", "韩文", "한국어", "ko", "kr", "korean")),

@@ -6,7 +6,6 @@ from aiohttp import web
 from linguagacha.client import ServiceError, TranslationClient
 from linguagacha.models import JobInfo
 
-
 JOB_ID = "a" * 32
 
 
