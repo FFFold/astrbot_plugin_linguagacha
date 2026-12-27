@@ -2,6 +2,8 @@
 
 AstrBot 插件：通过 `/译图` 指令调用 LinguaGacha-Service 翻译聊天图片。`main.py` 是 AstrBot 入口（继承 `Star`），业务逻辑在 `linguagacha/` 包，单测不导入 `main.py`。
 
+仓库：<https://github.com/FFFold/astrbot_plugin_linguagacha>。当前版本 `0.1.0`；本地 AstrBot 4.30.5 + WebChat 两页漫画端到端验证通过，dev 测试 `73 passed, 1 skipped`，AstrBot 冒烟 `10 passed`。
+
 ## 命令（PowerShell，插件仓库根）
 
 ```powershell
