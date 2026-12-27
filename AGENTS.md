@@ -16,7 +16,7 @@ D:\Projects\AstrBot\.venv\Scripts\python.exe -m pytest tests/test_main_smoke.py 
 
 ## 关键架构
 
-- `main.py`：仅 AstrBot 适配（注册 `/译图`、读取引用 `Reply` 的文本/图片、调用业务接口、发送消息/图片组件、启动/停止 tracker）。
+- `main.py`：仅 AstrBot 适配（注册 `/译图`、读取引用 `Reply` 的文本/图片、WebChat 引用图片时从历史附件恢复、调用业务接口、发送消息/图片组件、启动/停止 tracker）。
 - `linguagacha/config.py`：`PluginConfig.from_dict` 读嵌套 `service.*` 配置并做默认/范围修正。
 - `linguagacha/language.py`：18 个服务端目标语言代码与中英文别名解析。
 - `linguagacha/models.py`：`JobInfo` / `ResultFile` 冻结数据模型。

@@ -38,6 +38,32 @@ def test_extract_quoted_message_without_reply_returns_empty():
     assert main.extract_quoted_message(event) == ("", [])
 
 
+async def test_extract_quoted_images_falls_back_to_webchat_history(monkeypatch):
+    reply = Reply(id="10", chain=[], message_str="")
+    event = SimpleNamespace(get_messages=lambda: [reply], get_platform_name=lambda: "webchat")
+    sentinel = [object()]
+
+    async def fake_loader(message_id):
+        assert message_id == 10
+        return sentinel
+
+    monkeypatch.setattr(main, "load_webchat_quoted_images", fake_loader)
+
+    assert await main.extract_quoted_images(event) is sentinel
+
+
+async def test_extract_quoted_images_skips_webchat_fallback_on_other_platform(monkeypatch):
+    reply = Reply(id="10", chain=[], message_str="")
+    event = SimpleNamespace(get_messages=lambda: [reply], get_platform_name=lambda: "aiocqhttp")
+
+    async def fake_loader(message_id):
+        raise AssertionError("fallback must not run on non-webchat platforms")
+
+    monkeypatch.setattr(main, "load_webchat_quoted_images", fake_loader)
+
+    assert await main.extract_quoted_images(event) == []
+
+
 class FakeTracker:
     def __init__(self):
         self.marked = []

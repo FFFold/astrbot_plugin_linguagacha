@@ -36,18 +36,73 @@ from linguagacha.tracker import DownloadedFile, JobTracker
 CONFIG_ERROR_MESSAGE = "插件未配置翻译服务令牌或地址，请检查插件配置。"
 
 
-def extract_quoted_message(event: AstrMessageEvent) -> tuple[str, list[Comp.Image]]:
-    reply = next((item for item in event.get_messages() if isinstance(item, Comp.Reply)), None)
-    if reply is None:
-        return "", []
+def _find_reply(event: AstrMessageEvent) -> Comp.Reply | None:
+    return next((item for item in event.get_messages() if isinstance(item, Comp.Reply)), None)
+
+
+def _reply_text(reply: Comp.Reply) -> str:
     chain = reply.chain or []
     text = reply.message_str if isinstance(reply.message_str, str) else ""
     if not text.strip():
         text = "\n".join(
             item.text for item in chain if isinstance(item, Comp.Plain) and isinstance(item.text, str)
         )
+    return text
+
+
+def extract_quoted_message(event: AstrMessageEvent) -> tuple[str, list[Comp.Image]]:
+    reply = _find_reply(event)
+    if reply is None:
+        return "", []
+    chain = reply.chain or []
     images = [item for item in chain if isinstance(item, Comp.Image)]
-    return text, images
+    return _reply_text(reply), images
+
+
+async def load_webchat_quoted_images(message_id: int) -> list[Comp.Image]:
+    try:
+        from astrbot.core import db_helper
+
+        record = await db_helper.get_platform_message_history_by_id(message_id)
+        if record is None or not isinstance(record.content, dict):
+            return []
+        parts = record.content.get("message")
+        if not isinstance(parts, list):
+            return []
+        images: list[Comp.Image] = []
+        for part in parts:
+            if not isinstance(part, dict) or part.get("type") != "image":
+                continue
+            attachment_id = part.get("attachment_id")
+            if not attachment_id:
+                continue
+            attachment = await db_helper.get_attachment_by_id(str(attachment_id))
+            path = getattr(attachment, "path", None)
+            if path:
+                images.append(Comp.Image.fromFileSystem(path))
+        return images
+    except Exception:
+        logger.warning("Failed to resolve WebChat quoted images for message %s", message_id, exc_info=True)
+        return []
+
+
+async def extract_quoted_images(
+    event: AstrMessageEvent,
+    reply: Comp.Reply | None = None,
+) -> list[Comp.Image]:
+    reply = reply if reply is not None else _find_reply(event)
+    if reply is None:
+        return []
+    images = [item for item in (reply.chain or []) if isinstance(item, Comp.Image)]
+    if images:
+        return images
+    platform = event.get_platform_name() if hasattr(event, "get_platform_name") else ""
+    if platform != "webchat":
+        return []
+    raw_id = str(reply.id or "")
+    if not raw_id.isdigit():
+        return []
+    return await load_webchat_quoted_images(int(raw_id))
 
 
 class LinguaGachaPlugin(Star):
@@ -76,7 +131,9 @@ class LinguaGachaPlugin(Star):
         if not self._cfg.token or not self._cfg.base_url.startswith(("http://", "https://")):
             return event.plain_result(CONFIG_ERROR_MESSAGE)
 
-        quoted_text, quoted_images = extract_quoted_message(event)
+        reply = _find_reply(event)
+        quoted_text = _reply_text(reply) if reply is not None else ""
+        quoted_images = await extract_quoted_images(event, reply)
         quoted_task_id = extract_task_id(quoted_text)
         try:
             action = parse_command_args(args, quoted_task_id=quoted_task_id)
