@@ -1,7 +1,7 @@
 name: astrbot_plugin_linguagacha
 author: LinguaGacha
 desc: 引用含图消息，通过 /译图 指令调用 LinguaGacha 图片翻译服务
-version: "0.1.0"
+version: "0.1.1"
 display_name: 译图
 short_desc: AstrBot 调用 LinguaGacha 翻译图片
 astrbot_version: ">=4,<5"
